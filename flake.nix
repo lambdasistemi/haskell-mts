@@ -12,6 +12,8 @@
     flake-utils.url = "github:hamishmack/flake-utils/hkm/nested-hydraJobs";
     mkdocs.url = "github:paolino/dev-assets?dir=mkdocs";
     asciinema.url = "github:paolino/dev-assets?dir=asciinema";
+    # the commit is in flake.lock; Dependabot moves it, with the workflows' pins
+    dev-assets.url = "github:paolino/dev-assets";
     ghc-wasm-meta = {
       url = "gitlab:haskell-wasm/ghc-wasm-meta?host=gitlab.haskell.org";
       flake = true;
@@ -99,6 +101,37 @@
           else
             { };
 
+          # the version in mts.cabal, which release-please moves
+          cabalVersion = let
+            line = builtins.head (builtins.filter (lib.hasPrefix "version:")
+              (lib.splitString "\n" (builtins.readFile ./mts.cabal)));
+          in builtins.head
+          (builtins.match "version:[[:space:]]*([0-9.]+).*" line);
+
+          linux = lib.optionalAttrs (system == "x86_64-linux") (let
+            release = import ./nix/linux-release.nix {
+              inherit pkgs system;
+              inherit (inputs.dev-assets.lib) mkLinuxArtifacts;
+              inherit (inputs.dev-assets.inputs) bundlers;
+              version = cabalVersion;
+              devVersion = "${cabalVersion}-${version}";
+              mts = project.packages.mts;
+            };
+            smoke = inputs.dev-assets.lib.mkLinuxArtifactSmoke {
+              inherit pkgs system;
+              artifacts = [ "appimage" "deb" "rpm" ];
+            };
+          in {
+            packages = {
+              linux-release-artifacts = release.release;
+              linux-dev-release-artifacts = release.dev;
+            };
+            apps.linux-artifact-smoke = {
+              type = "app";
+              program = "${smoke}/bin/linux-artifact-smoke";
+            };
+          });
+
           fullPackages = lib.mergeAttrsList [
             project.packages
             linux-artifacts.packages
@@ -106,11 +139,12 @@
             info.packages
             docker.packages
             wasmPackages
+            (linux.packages or { })
           ];
 
         in {
           packages = fullPackages // { default = fullPackages.mts; };
-          apps = wasmApps;
+          apps = wasmApps // (linux.apps or { });
           inherit (project) devShells;
         };
 

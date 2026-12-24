@@ -73,16 +73,16 @@ ships Linux x86_64 artifacts for the `mts` CLI: an AppImage, a `.deb`,
 an `.rpm`, and a docker image tarball.
 
 ```bash
-gh release download --repo lambdasistemi/haskell-mts --pattern '*.AppImage'
-chmod +x mts-v*.AppImage
-./mts-v*.AppImage --version
+gh release download v1.0.1 --repo lambdasistemi/haskell-mts --pattern '*.AppImage'
+chmod +x mts-v1.0.1.AppImage
+./mts-v1.0.1.AppImage --version
 ```
 
 The docker tarball loads as `ghcr.io/paolino/mts/mts`:
 
 ```bash
-gh release download --repo lambdasistemi/haskell-mts --pattern '*docker*'
-docker load < mts-v*-docker.tar.gz
+gh release download v1.0.1 --repo lambdasistemi/haskell-mts --pattern '*docker*'
+docker load < mts-v1.0.1-docker.tar.gz
 ```
 
 ### Using Nix

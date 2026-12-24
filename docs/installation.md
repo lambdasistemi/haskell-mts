@@ -7,9 +7,9 @@ ships Linux x86_64 artifacts for the `mts` CLI built from the nix flake.
 ## AppImage bundles
 
 ```bash
-gh release download --repo lambdasistemi/haskell-mts --pattern '*.AppImage'
-chmod +x mts-v*.AppImage
-./mts-v*.AppImage --version
+gh release download v1.0.1 --repo lambdasistemi/haskell-mts --pattern '*.AppImage'
+chmod +x mts-v1.0.1.AppImage
+./mts-v1.0.1.AppImage --version
 ```
 
 ## Docker images
@@ -17,24 +17,28 @@ chmod +x mts-v*.AppImage
 The tarball loads as `ghcr.io/paolino/mts/mts` with `mts` as entrypoint:
 
 ```bash
-gh release download --repo lambdasistemi/haskell-mts --pattern '*docker*'
-i=$(docker load < mts-v*-docker.tar.gz | sed -e 's/Loaded image: //')
+gh release download v1.0.1 --repo lambdasistemi/haskell-mts --pattern '*docker*'
+i=$(docker load < mts-v1.0.1-docker.tar.gz | sed -e 's/Loaded image: //')
 docker run $i --version
 ```
 
 ## DEB packages
 
 ```bash
-gh release download --repo lambdasistemi/haskell-mts --pattern '*.deb'
-sudo dpkg -i mts-v*.deb
+gh release download v1.0.1 --repo lambdasistemi/haskell-mts --pattern 'mts-v1.0.1.deb'
+sudo dpkg -i mts-v1.0.1.deb
 ```
 
 ## RPM packages
 
 ```bash
-gh release download --repo lambdasistemi/haskell-mts --pattern '*.rpm'
-sudo rpm -i mts-v*.rpm
+gh release download v1.0.1 --repo lambdasistemi/haskell-mts --pattern 'mts-v1.0.1.rpm'
+sudo rpm -U --nosignature mts-v1.0.1.rpm
 ```
+
+Only root can change what the DEB and the RPM install. An earlier package is
+replaced by installing the new one over it; on a machine that also has Nix,
+the new package first prints what to do.
 
 ## Building from source
 

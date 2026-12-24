@@ -40,8 +40,34 @@ jobs:
           # GITHUB_TOKEN-authored commits and the required checks never run.
           token: ${{ steps.app-token.outputs.token }}
 
-  publish:
+  # the AppImage, DEB and RPM: built, installed on Debian, Ubuntu and Fedora,
+  # and only then attached to the release
+  linux:
+    name: linux
     needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    permissions:
+      contents: write
+    uses: paolino/dev-assets/.github/workflows/linux-packages.yml@f0b6965054349ee866e4a1261efd378594382058
+    with:
+      # a release has to install over the published 1.0.1-2
+      programs: |
+        [{"name": "mts",
+          "release-output": "linux-release-artifacts",
+          "dev-output": "linux-dev-release-artifacts",
+          "smoke-args": "--help",
+          "usage-grep": "csmt-max-files",
+          "earlier-name": "mts-exe-mts",
+          "earlier-version": "1.0.1-2"}]
+      tag: ${{ needs.release-please.outputs.tag_name }}
+      publish: true
+      version-command: sed -n 's/^version:[[:space:]]*//p' mts.cabal
+      check-command: test "$TAG" = "v$(sed -n 's/^version:[[:space:]]*//p' mts.cabal)"
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+  docker:
+    needs: [release-please, linux]
     if: ${{ needs.release-please.outputs.release_created }}
     runs-on: nixos
     steps:
@@ -53,29 +79,12 @@ jobs:
       - name: Build docker image
         run: nix --quiet build .#docker-image -o mts-image
 
-      - name: Build AppImage
-        run: nix --quiet bundle --bundler github:ralismark/nix-appimage .#mts -o mts.AppImage
-
-      - name: Build RPM
-        run: nix --quiet bundle --bundler github:NixOS/bundlers#toRPM .#mts -o mts.rpm
-
-      - name: Build DEB
-        run: nix --quiet bundle --bundler github:NixOS/bundlers#toDEB .#mts -o mts.deb
-
-      - name: Upload release artifacts
+      - name: Upload the docker image
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
-          # Copy actual files from bundler outputs (bundlers create directories)
-          cp mts.deb/*.deb mts-${TAG}.deb
-          cp mts.rpm/*.rpm mts-${TAG}.rpm
-          cp -L mts.AppImage mts-${TAG}.AppImage
-          cp -L mts-image mts-${TAG}-docker.tar.gz
-
+          cp -L mts-image "mts-${TAG}-docker.tar.gz"
           nix --quiet shell nixpkgs#gh -c gh release upload "${TAG}" \
-            mts-${TAG}.deb \
-            mts-${TAG}.rpm \
-            mts-${TAG}.AppImage \
-            mts-${TAG}-docker.tar.gz \
+            "mts-${TAG}-docker.tar.gz" \
             --clobber

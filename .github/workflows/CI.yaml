@@ -32,27 +32,30 @@ jobs:
         with:
           name: mts-image
           path: mts-image
-      - name: Build appImage artifact
-        run: nix --quiet bundle --bundler github:ralismark/nix-appimage .#mts -o mts.AppImage
-      - name: Upload appImage artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: mts-appImage
-          path: mts.AppImage
-      - name: Build rpm artifact
-        run: nix --quiet bundle --bundler github:NixOS/bundlers#toRPM -o mts.rpm
-      - name: Upload rpm artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: mts-rpm
-          path: mts.rpm
-      - name: Build deb artifact
-        run: nix --quiet bundle --bundler github:NixOS/bundlers#toDEB -o mts.deb
-      - name: Upload deb artifact
-        uses: actions/upload-artifact@v6
-        with:
-          name: mts-deb
-          path: mts.deb
+
+  # the AppImage, DEB and RPM, built and installed as a release would, and
+  # published nowhere
+  linux:
+    name: linux
+    permissions:
+      contents: write
+    uses: paolino/dev-assets/.github/workflows/linux-packages.yml@f0b6965054349ee866e4a1261efd378594382058
+    with:
+      # a development build carries the current version, so it is tried over
+      # an older one
+      programs: |
+        [{"name": "mts",
+          "release-output": "linux-release-artifacts",
+          "dev-output": "linux-dev-release-artifacts",
+          "smoke-args": "--help",
+          "usage-grep": "csmt-max-files",
+          "earlier-name": "mts-exe-mts",
+          "earlier-version": "0.0.1"}]
+      mode: dev-linux
+      version-command: sed -n 's/^version:[[:space:]]*//p' mts.cabal
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
   unit:
     name: Run unit Tests
     runs-on: nixos
